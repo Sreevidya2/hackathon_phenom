@@ -1,8 +1,8 @@
-"""Compatibility entry point for the central data-quality script."""
-
-from data_quality import run_data_quality
+"""Compatibility entry point for the central data-quality framework."""
 
 import json
+
+from data_quality import run_data_quality
 
 
 def main() -> int:
