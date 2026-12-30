@@ -1,0 +1,33 @@
+import mysql.connector
+import pandas as pd
+
+# MySQL connection configuration
+DB_CONFIG = {
+    "host": "127.0.0.1",
+    "port": 3306,
+    "user": "root",
+    "password": "YOUR_MYSQL_PASSWORD"
+}
+
+# Establish connection
+conn = mysql.connector.connect(**DB_CONFIG)
+
+print("MySQL connection successful!")
+
+# Read source candidates
+source_df = pd.read_sql(
+    "SELECT * FROM hr_source_db.candidates",
+    conn
+)
+
+# Read target candidates
+target_df = pd.read_sql(
+    "SELECT * FROM hr_target_db.candidates",
+    conn
+)
+
+print("Source DataFrame:")
+display(source_df.head())
+
+print("Target DataFrame:")
+display(target_df.head())
