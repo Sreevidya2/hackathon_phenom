@@ -1,0 +1,35 @@
+
+{
+  "statuses": {
+    "MATCH": {
+      "color": "green",
+      "label": "Match"
+    },
+    "MISMATCH": {
+      "color": "red",
+      "label": "Mismatch"
+    },
+    "WARNING": {
+      "color": "orange",
+      "label": "Warning"
+    }
+  },
+  "charts": {
+    "show_status_pie": true,
+    "show_issue_bar": true,
+    "show_historical_trends": true
+  },
+  "notifications": {
+    "enabled": true,
+    "channel": "EMAIL",
+    "trigger_statuses": [
+      "MISMATCH",
+      "WARNING"
+    ],
+    "default_recipient": ""
+  },
+  "dashboard": {
+    "title": "Data Quality Monitoring Dashboard",
+    "refresh_interval_seconds": 30
+  }
+}

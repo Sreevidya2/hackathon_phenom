@@ -1,0 +1,14 @@
+{
+  "default_recipients": ["yeswanthgiduthuri@example.com"],
+  "validation_type_recipients": {
+    "RECORD_COUNT": ["yeswanthgiduthuri@example.com"],
+    "AGGREGATE_AMOUNT": ["yeswanthgiduthuri@example.com"],
+    "DUPLICATE_CHECK": ["yeswanthgiduthuri@example.com"],
+    "NULL_CHECK": ["yeswanthgiduthuri@example.com"],
+    "SCHEMA_CHECK": ["yeswanthgiduthuri@example.com"],
+    "DATA_TYPE_CHECK": ["yeswanthgiduthuri@example.com"],
+    "HASH_CHECK": ["yeswanthgiduthuri@example.com"],
+    "REFERENTIAL_INTEGRITY": ["yeswanthgiduthuri@example.com"],
+    "BUSINESS_RULE": ["yeswanthgiduthuri@example.com"]
+  }
+}
