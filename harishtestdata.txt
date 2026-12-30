@@ -1,89 +1,76 @@
+-- HR Recruitment Lifecycle: DQ test setup
+-- MySQL 8.0+
+-- Run AFTER the base HR source/target database creation and initial load script.
+-- WARNING: The ALTER TABLE below intentionally changes target metadata for testing.
+-- Use only in a disposable/test environment.
 
--- =====================================================
--- DQ TEST DATA
--- Purpose: Test NULL and datatype validation
--- New IDs: Separate from existing seed data
--- =====================================================
+SET NAMES utf8mb4;
 
--- 1. CANDIDATES
--- Nullable fields intentionally set to NULL
+-- 1) Insert one candidate with a NULL phone into SOURCE.
+INSERT INTO hr_source_db.candidates
+(
+    candidate_id, first_name, last_name, date_of_birth, gender, email, phone,
+    total_experience_years, current_ctc, expected_ctc, notice_period_days,
+    source_channel, profile_status, created_at, updated_at
+)
+VALUES
+(
+    1051, 'DQ', 'NullPhoneTest', '1995-05-15', 'Not Specified',
+    'dq.nullphone1051@example.com', NULL,
+    5.0, 800000.00, 1000000.00, 30,
+    'LinkedIn', 'NEW', NOW(), NOW()
+);
 
-INSERT INTO hr_source_db.candidates VALUES
-(9000001, 'DQTest', 'Candidate', NULL, NULL,
- 'dqtest9000001@example.com', NULL,
- 5.5, NULL, NULL, NULL, NULL,
- 'NEW', '2026-12-30 10:00:00', '2026-12-30 10:00:00');
+-- 2) Insert its transformed version into TARGET.
+INSERT INTO hr_target_db.candidates
+(
+    candidate_id, first_name, last_name, date_of_birth, gender, email, phone,
+    total_experience_years, current_ctc, expected_ctc, notice_period_days,
+    source_channel, profile_status, created_at, updated_at
+)
+SELECT
+    candidate_id, TRIM(first_name), TRIM(last_name), date_of_birth, gender,
+    LOWER(TRIM(email)), phone, total_experience_years, current_ctc, expected_ctc,
+    notice_period_days, UPPER(TRIM(source_channel)), UPPER(TRIM(profile_status)),
+    created_at, updated_at
+FROM hr_source_db.candidates
+WHERE candidate_id = 1051;
 
-INSERT INTO hr_target_db.candidates VALUES
-(9000001, 'DQTest', 'Candidate', NULL, NULL,
- 'dqtest9000001@example.com', NULL,
- 5.5, NULL, NULL, NULL, NULL,
- 'NEW', '2026-12-30 10:00:00', '2026-12-30 10:00:00');
+-- 3) Deliberately introduce a datatype mismatch in TARGET only.
+-- SOURCE notice_period_days = SMALLINT; TARGET notice_period_days = VARCHAR(10).
+-- Add notice_period_days: smallint to the Python EXPECTED_TYPES mapping.
 
+ALTER TABLE hr_target_db.candidates
+    MODIFY COLUMN notice_period_days VARCHAR(10) NULL;
 
--- 2. JOBS
--- Salary fields intentionally NULL
+-- 4) Verify the inserted test row and the datatype difference.
+SELECT
+    'SOURCE' AS database_side,
+    c.candidate_id,
+    c.phone,
+    c.notice_period_days,
+    col.DATA_TYPE AS notice_period_data_type
+FROM hr_source_db.candidates AS c
+JOIN INFORMATION_SCHEMA.COLUMNS AS col
+  ON col.TABLE_SCHEMA = 'hr_source_db'
+ AND col.TABLE_NAME = 'candidates'
+ AND col.COLUMN_NAME = 'notice_period_days'
+WHERE c.candidate_id = 1051;
 
-INSERT INTO hr_source_db.jobs VALUES
-(9900001, 'DQ Test Engineer', 'Data Engineering',
- 'Hyderabad', 'FULL_TIME', 2.0, 6.0,
- NULL, NULL, 'OPEN', '2026-12-30', 701);
+SELECT
+    'TARGET' AS database_side,
+    c.candidate_id,
+    c.phone,
+    c.notice_period_days,
+    col.DATA_TYPE AS notice_period_data_type
+FROM hr_target_db.candidates AS c
+JOIN INFORMATION_SCHEMA.COLUMNS AS col
+  ON col.TABLE_SCHEMA = 'hr_target_db'
+ AND col.TABLE_NAME = 'candidates'
+ AND col.COLUMN_NAME = 'notice_period_days'
+WHERE c.candidate_id = 1051;
 
-INSERT INTO hr_target_db.jobs VALUES
-(9900001, 'DQ Test Engineer', 'Data Engineering',
- 'Hyderabad', 'FULL_TIME', 2.0, 6.0,
- NULL, NULL, 'OPEN', '2026-12-30', 701);
-
-
--- 3. JOB APPLICATIONS
--- Nullable resume and referral fields
-
-INSERT INTO hr_source_db.job_applications VALUES
-(9900001, 9000001, 9900001, 701,
- '2026-12-30', 'Applied', NULL, NULL);
-
-INSERT INTO hr_target_db.job_applications VALUES
-(9900001, 9000001, 9900001, 701,
- '2026-12-30', 'APPLIED', NULL, NULL);
-
-
--- 4. INTERVIEWS
--- Nullable interviewer, score and feedback
-
-INSERT INTO hr_source_db.interviews VALUES
-(9900001, 9900001, 'TECHNICAL_1', 'VIDEO',
- '2026-12-30 11:00:00', NULL, 'SCHEDULED', NULL, NULL);
-
-INSERT INTO hr_target_db.interviews VALUES
-(9900001, 9900001, 'TECHNICAL_1', 'VIDEO',
- '2026-12-30 11:00:00', NULL, 'SCHEDULED', NULL, NULL);
-
-
--- 5. OFFERS
--- Nullable joining date and variable pay
-
-INSERT INTO hr_source_db.offers VALUES
-(9900001, 9900001, 1500000.00, 'INR',
- '2026-12-30', NULL, 'PENDING', NULL);
-
-INSERT INTO hr_target_db.offers VALUES
-(9900001, 9900001, 1500000.00, 'INR',
- '2026-12-30', NULL, 'PENDING', NULL);
-
-
--- Verify the inserted records
-
-SELECT * FROM hr_target_db.candidates
-WHERE candidate_id = 9000001;
-
-SELECT * FROM hr_target_db.jobs
-WHERE job_id = 9900001;
-
-SELECT * FROM hr_target_db.job_applications
-WHERE application_id = 9900001;
-
-SELECT * FROM hr_target_db.interviews
-WHERE interview_id = 9900001;
-
-SELECT * FROM hr_target_db.offers
-WHERE offer_id = 9900001;
+-- Expected DQ outcomes:
+-- NULL check: candidates.phone -> FAIL (if phone is in REQUIRED_COLUMNS)
+-- Datatype check: candidates.notice_period_days -> FAIL
+-- Reconciliation may also flag values because the target datatype is intentionally changed.

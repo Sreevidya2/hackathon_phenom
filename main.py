@@ -5,6 +5,7 @@ import json
 import pandas as pd
 from sqlalchemy import text
 from config import source_engine, target_engine
+from dq_engine.dq_runner import run_dq_checks
 
 OUT=Path('reports'); OUT.mkdir(exist_ok=True)
 KEYS={'candidates':'candidate_id','jobs':'job_id','applications':'application_id','interviews':'interview_id','offers':'offer_id'}
@@ -50,6 +51,7 @@ def reconcile_table(table, key):
             sv,tv=clean_value(s.loc[idx,col]),clean_value(t.loc[idx,col])
             if sv!=tv:
                 result.append(dict(table_name=table,record_key=str(idx),column_name=col,source_value=str(sv),target_value=str(tv),issue_type='VALUE_MISMATCH'))
+
     return result, {'table':table,'source_count':len(src),'target_count':len(tgt),'matched_keys':len(set(s.index)&set(t.index)),
                     'missing_in_target':len(set(s.index)-set(t.index)),'extra_in_target':len(set(t.index)-set(s.index))}
 
@@ -57,6 +59,32 @@ def main():
     all_issues=[]; summaries=[]
     for table,key in KEYS.items():
         issues,summary=reconcile_table(table,key); all_issues.extend(issues); summaries.append(summary)
+    
+    # Run Data Quality checks after reconciliation
+    null_report, datatype_report = run_dq_checks()
+    
+    # Save DQ reports
+    null_report.to_csv(
+        OUT / "null_check_report.csv",
+        index=False
+    )
+    
+    datatype_report.to_csv(
+        OUT / "datatype_check_report.csv",
+        index=False
+    )
+    
+    # Calculate DQ metrics
+    dq_failures = (
+        int((null_report["status"] == "FAIL").sum())
+        + int((datatype_report["status"] == "FAIL").sum())
+    )
+    
+    print("\n=== DATA QUALITY SUMMARY ===")
+    print("NULL check failures:", (null_report["status"] == "FAIL").sum())
+    print("Datatype check failures:", (datatype_report["status"] == "FAIL").sum())
+    print("Total DQ failures:", dq_failures)
+
     issues_df=pd.DataFrame(all_issues,columns=['table_name','record_key','column_name','source_value','target_value','issue_type'])
     summary_df=pd.DataFrame(summaries)
     total_src=int(summary_df.source_count.sum()); total_tgt=int(summary_df.target_count.sum())
