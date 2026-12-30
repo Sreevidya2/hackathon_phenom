@@ -1,0 +1,89 @@
+
+-- =====================================================
+-- DQ TEST DATA
+-- Purpose: Test NULL and datatype validation
+-- New IDs: Separate from existing seed data
+-- =====================================================
+
+-- 1. CANDIDATES
+-- Nullable fields intentionally set to NULL
+
+INSERT INTO hr_source_db.candidates VALUES
+(9000001, 'DQTest', 'Candidate', NULL, NULL,
+ 'dqtest9000001@example.com', NULL,
+ 5.5, NULL, NULL, NULL, NULL,
+ 'NEW', '2026-12-30 10:00:00', '2026-12-30 10:00:00');
+
+INSERT INTO hr_target_db.candidates VALUES
+(9000001, 'DQTest', 'Candidate', NULL, NULL,
+ 'dqtest9000001@example.com', NULL,
+ 5.5, NULL, NULL, NULL, NULL,
+ 'NEW', '2026-12-30 10:00:00', '2026-12-30 10:00:00');
+
+
+-- 2. JOBS
+-- Salary fields intentionally NULL
+
+INSERT INTO hr_source_db.jobs VALUES
+(9900001, 'DQ Test Engineer', 'Data Engineering',
+ 'Hyderabad', 'FULL_TIME', 2.0, 6.0,
+ NULL, NULL, 'OPEN', '2026-12-30', 701);
+
+INSERT INTO hr_target_db.jobs VALUES
+(9900001, 'DQ Test Engineer', 'Data Engineering',
+ 'Hyderabad', 'FULL_TIME', 2.0, 6.0,
+ NULL, NULL, 'OPEN', '2026-12-30', 701);
+
+
+-- 3. JOB APPLICATIONS
+-- Nullable resume and referral fields
+
+INSERT INTO hr_source_db.job_applications VALUES
+(9900001, 9000001, 9900001, 701,
+ '2026-12-30', 'Applied', NULL, NULL);
+
+INSERT INTO hr_target_db.job_applications VALUES
+(9900001, 9000001, 9900001, 701,
+ '2026-12-30', 'APPLIED', NULL, NULL);
+
+
+-- 4. INTERVIEWS
+-- Nullable interviewer, score and feedback
+
+INSERT INTO hr_source_db.interviews VALUES
+(9900001, 9900001, 'TECHNICAL_1', 'VIDEO',
+ '2026-12-30 11:00:00', NULL, 'SCHEDULED', NULL, NULL);
+
+INSERT INTO hr_target_db.interviews VALUES
+(9900001, 9900001, 'TECHNICAL_1', 'VIDEO',
+ '2026-12-30 11:00:00', NULL, 'SCHEDULED', NULL, NULL);
+
+
+-- 5. OFFERS
+-- Nullable joining date and variable pay
+
+INSERT INTO hr_source_db.offers VALUES
+(9900001, 9900001, 1500000.00, 'INR',
+ '2026-12-30', NULL, 'PENDING', NULL);
+
+INSERT INTO hr_target_db.offers VALUES
+(9900001, 9900001, 1500000.00, 'INR',
+ '2026-12-30', NULL, 'PENDING', NULL);
+
+
+-- Verify the inserted records
+
+SELECT * FROM hr_target_db.candidates
+WHERE candidate_id = 9000001;
+
+SELECT * FROM hr_target_db.jobs
+WHERE job_id = 9900001;
+
+SELECT * FROM hr_target_db.job_applications
+WHERE application_id = 9900001;
+
+SELECT * FROM hr_target_db.interviews
+WHERE interview_id = 9900001;
+
+SELECT * FROM hr_target_db.offers
+WHERE offer_id = 9900001;
